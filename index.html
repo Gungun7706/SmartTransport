@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SmartTransport — Book Anywhere, Go Everywhere</title>
+<meta name="description" content="One platform for all your travel needs. From bikes to buses, book in seconds.">
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Icons -->
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+<!-- Leaflet Map -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<header class="navbar" id="navbar">
+  <div class="nav-container">
+    <a href="#home" class="logo">
+      <span class="logo-icon"><i class="fa-solid fa-bus-simple"></i></span>
+      <span class="logo-text">Smart<span class="accent">Transport</span></span>
+    </a>
+
+    <nav class="nav-links" id="navLinks" aria-label="Main navigation">
+      <a href="#home" class="active">Home</a>
+      <a href="#booking">Book Now</a>
+      <a href="#services">Services</a>
+      <a href="#route-map">Route Map</a>
+      <a href="#feedback">Feedback</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <div class="nav-actions">
+      <button class="btn btn-outline" id="myBookingsBtn" aria-label="View my bookings"><i class="fa-solid fa-ticket"></i><span>My Bookings</span></button>
+      <button class="btn btn-outline" id="adminNavBtn" aria-label="Admin Dashboard" title="Admin Operations Hub"><i class="fa-solid fa-gauge-high"></i><span>Admin</span></button>
+      <div id="authNavWrapper">
+        <button class="btn btn-primary" id="loginBtn" aria-label="Login or sign up"><i class="fa-solid fa-user"></i><span>Login / Sign Up</span></button>
+        <div id="userProfileNav" class="user-profile-nav" hidden>
+          <span class="user-avatar"><i class="fa-solid fa-circle-user"></i></span>
+          <span id="navUserName" class="user-name">Demo User</span>
+          <button class="btn-logout" id="logoutBtn" title="Log out" aria-label="Log out"><i class="fa-solid fa-arrow-right-from-bracket"></i></button>
+        </div>
+      </div>
+      <button class="hamburger" id="hamburger" aria-label="Toggle navigation menu" aria-expanded="false"><i class="fa-solid fa-bars"></i></button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero" id="home">
+  <div class="hero-bg-shape"></div>
+  <div class="hero-content">
+    <span class="eyebrow"><i class="fa-solid fa-bolt"></i> Trusted by 2M+ riders across India</span>
+    <h1>One Platform For All Your<br> <span class="accent">Travel Needs</span></h1>
+    <p class="hero-sub">From Bikes to Buses — Book in Seconds</p>
+  </div>
+
+  <!-- Booking Widget -->
+  <div class="booking-widget" id="booking">
+    <div class="widget-tabs" role="tablist" aria-label="Trip type">
+      <button class="tab active" data-tab="oneway" role="tab" aria-selected="true"><i class="fa-solid fa-route"></i> One Way</button>
+      <button class="tab" data-tab="roundtrip" role="tab" aria-selected="false"><i class="fa-solid fa-right-left"></i> Round Trip</button>
+    </div>
+
+    <form id="searchForm" class="widget-grid" novalidate>
+      <div class="field">
+        <label for="fromInput">From Location</label>
+        <div class="input-with-icon">
+          <i class="fa-solid fa-location-dot field-icon"></i>
+          <input type="text" id="fromInput" placeholder="Enter pickup city (e.g. Delhi)" required autocomplete="off">
+          <button type="button" class="detect-btn" id="detectBtn" title="Auto-detect my location" aria-label="Detect my current location">
+            <i class="fa-solid fa-crosshairs"></i>
+          </button>
+        </div>
+        <span class="field-error" id="fromError" role="alert"></span>
+      </div>
+
+      <div class="field">
+        <label for="toInput">To Location</label>
+        <div class="input-with-icon">
+          <i class="fa-solid fa-flag-checkered field-icon"></i>
+          <input type="text" id="toInput" placeholder="Enter drop city (e.g. Jaipur)" required autocomplete="off">
+        </div>
+        <span class="field-error" id="toError" role="alert"></span>
+      </div>
+
+      <div class="field">
+        <label for="dateInput">Departure Date</label>
+        <div class="input-with-icon">
+          <i class="fa-solid fa-calendar-days field-icon"></i>
+          <input type="date" id="dateInput" required>
+        </div>
+        <span class="field-error" id="dateError" role="alert"></span>
+      </div>
+
+      <div class="field return-date-field" id="returnDateField" hidden>
+        <label for="returnDateInput">Return Date</label>
+        <div class="input-with-icon">
+          <i class="fa-solid fa-calendar-check field-icon"></i>
+          <input type="date" id="returnDateInput">
+        </div>
+        <span class="field-error" id="returnDateError" role="alert"></span>
+      </div>
+
+      <div class="field">
+        <label for="paxInput">Passengers</label>
+        <div class="input-with-icon">
+          <i class="fa-solid fa-users field-icon"></i>
+          <select id="paxInput" aria-label="Number of passengers">
+            <option value="1">1 Passenger</option>
+            <option value="2">2 Passengers</option>
+            <option value="3">3 Passengers</option>
+            <option value="4">4 Passengers</option>
+            <option value="5">5 Passengers</option>
+            <option value="6">6+ Passengers</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field transport-pref-field">
+        <label>Preferred Transport</label>
+        <div class="pref-checks" role="group" aria-label="Transport preferences">
+          <label class="pref-chip"><input type="checkbox" name="pref" value="cab" checked> <i class="fa-solid fa-taxi"></i> Cab</label>
+          <label class="pref-chip"><input type="checkbox" name="pref" value="bus" checked> <i class="fa-solid fa-bus"></i> Bus</label>
+          <label class="pref-chip"><input type="checkbox" name="pref" value="train" checked> <i class="fa-solid fa-train"></i> Train</label>
+        </div>
+      </div>
+
+      <!-- Route info (replaces manual distance slider) -->
+      <div class="field route-info-field" id="routeInfoField" hidden>
+        <div class="route-info-bar">
+          <span id="routeDistText"><i class="fa-solid fa-road"></i> Distance: —</span>
+          <span id="routeDurText"><i class="fa-solid fa-clock"></i> Est. Duration: —</span>
+          <span class="route-source-label">via OSRM routing</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary search-btn" id="searchBtn">
+        <i class="fa-solid fa-magnifying-glass"></i> Search Transport
+      </button>
+    </form>
+  </div>
+
+  <div class="hero-stats">
+    <div><strong>90+</strong><span>Buses Available</span></div>
+    <div><strong>10+</strong><span>Cab Services</span></div>
+    <div><strong>500+</strong><span>Cities Covered</span></div>
+    <div><strong>4.7★</strong><span>Average Rating</span></div>
+  </div>
+</section>
+
+<!-- ============ SMART RIDE OPTIONS ============ -->
+<section class="rides-section" id="rides">
+  <div class="section-head">
+    <span class="tag">Smart Matching</span>
+    <h2>Choose Your Ride</h2>
+    <p id="rideSummary">Enter your route above and hit "Search Transport" — we'll match you with the best options.</p>
+  </div>
+
+  <!-- Loading State -->
+  <div class="state-container" id="ridesLoading" hidden>
+    <div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i></div>
+    <p>Fetching route and transport options…</p>
+  </div>
+
+  <!-- Error State -->
+  <div class="state-container state-error" id="ridesError" hidden>
+    <i class="fa-solid fa-triangle-exclamation"></i>
+    <p id="ridesErrorMsg">Something went wrong.</p>
+    <button class="btn btn-outline" id="ridesRetryBtn"><i class="fa-solid fa-rotate-right"></i> Retry</button>
+  </div>
+
+  <!-- Empty State -->
+  <div class="state-container state-empty" id="ridesEmpty" hidden>
+    <i class="fa-solid fa-magnifying-glass"></i>
+    <p>No results found for your search. Try a different route or loosen your transport preferences.</p>
+  </div>
+
+  <!-- Recommendation Filters -->
+  <div class="recommendation-bar" id="recommendationBar" hidden>
+    <span class="rec-label"><i class="fa-solid fa-wand-magic-sparkles"></i> Priority:</span>
+    <button class="rec-btn active" data-sort="balanced"><i class="fa-solid fa-scale-balanced"></i> Balanced</button>
+    <button class="rec-btn" data-sort="cheapest"><i class="fa-solid fa-indian-rupee-sign"></i> Cheapest</button>
+    <button class="rec-btn" data-sort="fastest"><i class="fa-solid fa-bolt"></i> Fastest</button>
+    <button class="rec-btn" data-sort="fewest_transfers"><i class="fa-solid fa-arrow-turn-down"></i> Direct / Fewest Transfers</button>
+    <button class="rec-btn" data-sort="eco"><i class="fa-solid fa-leaf"></i> Eco-Friendly</button>
+    <span class="rec-basis-pill" id="recBasisPill" title="Recommendation logic explanation"><i class="fa-solid fa-circle-info"></i> Rule-based baseline</span>
+  </div>
+
+  <div class="ride-category" id="rideCategory"></div>
+  <div class="ride-grid" id="rideGrid"></div>
+
+  <div class="bus-cab-panel" id="busCabPanel" hidden>
+    <div class="panel-tabs" role="tablist" aria-label="Transport type tabs">
+      <button class="panel-tab active" data-panel="bus" role="tab" aria-selected="true"><i class="fa-solid fa-bus"></i> Bus Options <span class="count" id="busCount">0</span></button>
+      <button class="panel-tab" data-panel="cab" role="tab" aria-selected="false"><i class="fa-solid fa-taxi"></i> Cab Options <span class="count" id="cabCount">0</span></button>
+      <button class="panel-tab" data-panel="train" role="tab" aria-selected="false"><i class="fa-solid fa-train"></i> Train Options <span class="count" id="trainCount">0</span></button>
+      <button class="panel-tab" data-panel="multimodal" role="tab" aria-selected="false"><i class="fa-solid fa-route"></i> Multimodal Journeys <span class="count" id="multimodalCount">0</span></button>
+    </div>
+    <div class="panel-filters" id="busFilters">
+      <button class="chip active" data-filter="All">All</button>
+      <button class="chip" data-filter="AC">AC</button>
+      <button class="chip" data-filter="Non-AC">Non-AC</button>
+      <button class="chip" data-filter="Sleeper">Sleeper</button>
+      <button class="chip" data-filter="Volvo">Volvo</button>
+    </div>
+    <div class="listing" id="listingGrid"></div>
+    <button class="btn btn-outline load-more" id="loadMoreBtn">Load More</button>
+  </div>
+
+  <div class="mock-data-notice" id="mockNotice" hidden>
+    <i class="fa-solid fa-flask"></i>
+    <span><strong>Demo Data:</strong> All prices, schedules, seat counts, and operator names shown above are <em>simulated mock data</em> for demonstration purposes. No real bookings or transactions are being made.</span>
+  </div>
+</section>
+
+<!-- ============ ROUTE MAP ============ -->
+<section class="map-section" id="route-map">
+  <div class="section-head">
+    <span class="tag">Route Visualization</span>
+    <h2>Your Route on the Map</h2>
+    <p>Search a route above to see it displayed here with estimated distance and duration.</p>
+  </div>
+
+  <div class="map-wrap">
+    <div id="liveMap"></div>
+    <div class="map-overlay-card" id="mapOverlayCard">
+      <div class="ride-status">
+        <div class="pulse-dot"></div>
+        <div>
+          <strong id="etaText">Search a route to begin</strong>
+          <span id="distText">Enter origin and destination above</span>
+        </div>
+      </div>
+      <div class="map-mock-label">
+        <i class="fa-solid fa-info-circle"></i> Map shows approximate route. Not a live tracking view.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SERVICES ============ -->
+<section class="services-section" id="services">
+  <div class="section-head">
+    <span class="tag">Why Riders Trust Us</span>
+    <h2>Facilities Built Around You</h2>
+  </div>
+  <div class="services-grid">
+    <div class="service-card">
+      <div class="service-icon"><i class="fa-solid fa-headset"></i></div>
+      <h3>24/7 Customer Support</h3>
+      <p>Real humans, on call day and night for every booking.</p>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fa-solid fa-shield-halved"></i></div>
+      <h3>Verified Drivers</h3>
+      <p>Background-checked, ID-verified, and rated by real riders.</p>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fa-solid fa-rotate-left"></i></div>
+      <h3>Instant Cancellation</h3>
+      <p>Change of plans? Cancel in one tap, refunded instantly.</p>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fa-solid fa-credit-card"></i></div>
+      <h3>Multiple Payment Options</h3>
+      <p>Pay your way — UPI, Card, Net Banking, or Cash.</p>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fa-solid fa-suitcase-rolling"></i></div>
+      <h3>Luggage Facility</h3>
+      <p>Extra boot space and porter help on every long-distance trip.</p>
+    </div>
+    <div class="service-card">
+      <div class="service-icon"><i class="fa-solid fa-person-dress"></i></div>
+      <h3>Women Safety Mode</h3>
+      <p>Live trip sharing, SOS button, and women-preferred drivers.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ TESTIMONIALS ============ -->
+<section class="testimonial-section" id="feedback">
+  <div class="section-head">
+    <span class="tag">Rider Stories</span>
+    <h2>Loved By Commuters Everywhere</h2>
+  </div>
+
+  <div class="testimonial-slider">
+    <button class="slide-btn prev" id="prevSlide" aria-label="Previous testimonial"><i class="fa-solid fa-chevron-left"></i></button>
+    <div class="slider-track-wrap">
+      <div class="slider-track" id="sliderTrack"></div>
+    </div>
+    <button class="slide-btn next" id="nextSlide" aria-label="Next testimonial"><i class="fa-solid fa-chevron-right"></i></button>
+  </div>
+  <div class="slider-dots" id="sliderDots"></div>
+
+  <!-- Feedback Form -->
+  <div class="feedback-form-wrap">
+    <h3>Share Your Experience</h3>
+    <form id="feedbackForm" class="feedback-form" novalidate>
+      <div class="form-row">
+        <div class="field">
+          <label for="fbName">Name</label>
+          <input type="text" id="fbName" placeholder="Your full name" required>
+        </div>
+        <div class="field">
+          <label for="fbEmail">Email</label>
+          <input type="email" id="fbEmail" placeholder="you@example.com" required>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label for="fbTrip">Trip Type</label>
+          <select id="fbTrip">
+            <option>Bus</option>
+            <option>Cab</option>
+            <option>Train</option>
+            <option>Bike</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="starLabel">Rating</label>
+          <div class="star-input" id="starInput" role="radiogroup" aria-labelledby="starLabel">
+            <i class="fa-regular fa-star" data-val="1" role="radio" aria-checked="false" aria-label="1 star" tabindex="0"></i>
+            <i class="fa-regular fa-star" data-val="2" role="radio" aria-checked="false" aria-label="2 stars" tabindex="0"></i>
+            <i class="fa-regular fa-star" data-val="3" role="radio" aria-checked="false" aria-label="3 stars" tabindex="0"></i>
+            <i class="fa-regular fa-star" data-val="4" role="radio" aria-checked="false" aria-label="4 stars" tabindex="0"></i>
+            <i class="fa-regular fa-star" data-val="5" role="radio" aria-checked="false" aria-label="5 stars" tabindex="0"></i>
+          </div>
+        </div>
+      </div>
+      <div class="field">
+        <label for="fbMsg">Message</label>
+        <textarea id="fbMsg" rows="4" placeholder="Tell us about your trip…" required></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary"><i class="fa-solid fa-paper-plane"></i> Submit Feedback</button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="footer" id="contact">
+  <div class="footer-grid">
+    <div class="footer-col">
+      <a href="#home" class="logo footer-logo">
+        <span class="logo-icon"><i class="fa-solid fa-bus-simple"></i></span>
+        <span class="logo-text">Smart<span class="accent">Transport</span></span>
+      </a>
+      <p>Smart Transport connects riders with bikes, autos, cabs, and buses on one platform — built to make every commute simple, safe, and on time.</p>
+      <div class="social-icons">
+        <a href="#" aria-label="Facebook"><i class="fa-brands fa-facebook-f"></i></a>
+        <a href="#" aria-label="Instagram"><i class="fa-brands fa-instagram"></i></a>
+        <a href="#" aria-label="Twitter / X"><i class="fa-brands fa-x-twitter"></i></a>
+        <a href="#" aria-label="LinkedIn"><i class="fa-brands fa-linkedin-in"></i></a>
+      </div>
+    </div>
+
+    <div class="footer-col">
+      <h4>Quick Links</h4>
+      <a href="#home">Home</a>
+      <a href="#booking">Book Now</a>
+      <a href="#services">Services</a>
+      <a href="#route-map">Route Map</a>
+      <a href="#feedback">Feedback</a>
+    </div>
+
+    <div class="footer-col">
+      <h4>Support</h4>
+      <a href="#">Help Center</a>
+      <a href="#">Terms of Service</a>
+      <a href="#">Privacy Policy</a>
+      <a href="#">Cancellation Policy</a>
+      <a href="#">Safety Center</a>
+    </div>
+
+    <div class="footer-col">
+      <h4>Contact Info</h4>
+      <p><i class="fa-solid fa-location-dot"></i> 4th Floor, Cyber Hub, Gurugram, India</p>
+      <p><i class="fa-solid fa-phone"></i> +91 98765 43210</p>
+      <p><i class="fa-solid fa-envelope"></i> support@smarttransport.com</p>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2026 SmartTransport. All rights reserved. <span class="demo-badge-footer"><i class="fa-solid fa-flask"></i> Demo / Educational Project</span> <span class="api-badge online" id="apiStatusBadge"><i class="fa-solid fa-circle"></i> Backend Connected (FastAPI + SQLite/Postgres)</span></p>
+  </div>
+</footer>
+
+<!-- ============ BOOKING CONFIRMATION MODAL ============ -->
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal" id="confirmModal">
+    <button class="modal-close" id="modalClose" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+    <div id="modalStep1">
+      <h3 id="modalTitle">Confirm Your Booking</h3>
+      <p class="modal-demo-note"><i class="fa-solid fa-flask"></i> This is a <strong>demo booking</strong>. No real payment or reservation is processed.</p>
+      <div class="modal-summary" id="modalSummary"></div>
+      <button class="btn btn-primary full-width" id="confirmBookBtn"><i class="fa-solid fa-check"></i> Confirm Booking (Save to DB)</button>
+    </div>
+    <div id="modalStep2" hidden>
+      <div class="success-icon"><i class="fa-solid fa-circle-check"></i></div>
+      <h3>Booking Confirmed!</h3>
+      <div class="booking-db-badge"><i class="fa-solid fa-database"></i> Saved to Database via FastAPI</div>
+      <p>This is a <strong>simulated confirmation</strong>. No real ride has been booked and no payment has been charged.</p>
+      <div class="booking-id">Server Booking Reference: <strong id="bookingIdText"></strong></div>
+      <button class="btn btn-outline full-width" id="closeModalBtn">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ AUTHENTICATION MODAL ============ -->
+<div class="modal-overlay" id="authModalOverlay" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+  <div class="modal" id="authModal">
+    <button class="modal-close" id="authModalClose" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+    <h3 id="authModalTitle" style="margin-bottom:12px;">SmartTransport Account</h3>
+    <div class="auth-tabs" role="tablist">
+      <button type="button" class="auth-tab active" id="authTabLogin" role="tab" aria-selected="true">Sign In</button>
+      <button type="button" class="auth-tab" id="authTabRegister" role="tab" aria-selected="false">Create Account</button>
+    </div>
+
+    <!-- Login Form -->
+    <form id="loginForm" class="auth-form">
+      <div class="form-group">
+        <label for="loginEmail">Email Address</label>
+        <input type="email" id="loginEmail" required placeholder="demo@smarttransport.com" value="demo@smarttransport.com">
+      </div>
+      <div class="form-group">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" required placeholder="••••••••" value="Demo@12345">
+      </div>
+      <div id="loginError" class="auth-error" hidden></div>
+      <button type="submit" class="btn btn-primary full-width" id="submitLoginBtn"><i class="fa-solid fa-arrow-right-to-bracket"></i> Sign In</button>
+      <button type="button" class="btn btn-outline full-width quick-demo-btn" id="quickDemoLoginBtn"><i class="fa-solid fa-flask"></i> Quick Demo Login</button>
+    </form>
+
+    <!-- Register Form -->
+    <form id="registerForm" class="auth-form" hidden>
+      <div class="form-group">
+        <label for="regFullName">Full Name</label>
+        <input type="text" id="regFullName" required placeholder="John Doe">
+      </div>
+      <div class="form-group">
+        <label for="regEmail">Email Address</label>
+        <input type="email" id="regEmail" required placeholder="john@example.com">
+      </div>
+      <div class="form-group">
+        <label for="regPassword">Password (minimum 8 characters)</label>
+        <input type="password" id="regPassword" required minlength="8" placeholder="••••••••">
+      </div>
+      <div class="form-group">
+        <label for="regPhone">Phone Number</label>
+        <input type="tel" id="regPhone" placeholder="+91 98765 43210">
+      </div>
+      <div id="registerError" class="auth-error" hidden></div>
+      <button type="submit" class="btn btn-primary full-width" id="submitRegisterBtn"><i class="fa-solid fa-user-plus"></i> Create Account</button>
+    </form>
+  </div>
+</div>
+
+<!-- ============ MY BOOKINGS MODAL ============ -->
+<div class="modal-overlay" id="bookingsModalOverlay" role="dialog" aria-modal="true" aria-labelledby="bookingsModalTitle">
+  <div class="modal modal-wide" id="bookingsModal">
+    <button class="modal-close" id="bookingsModalClose" aria-label="Close dialog"><i class="fa-solid fa-xmark"></i></button>
+    <h3 id="bookingsModalTitle"><i class="fa-solid fa-ticket"></i> My Bookings</h3>
+    <div class="bookings-db-badge"><i class="fa-solid fa-database"></i> Live Database Records (SQLAlchemy / SQLite)</div>
+    <div id="bookingsList" class="bookings-list">
+      <!-- Populated via API Client -->
+    </div>
+  </div>
+</div>
+
+<!-- ============ LIVE DRIVER TRACKING MODAL (Phase 3) ============ -->
+<div class="modal-overlay" id="trackingModalOverlay" role="dialog" aria-modal="true" aria-labelledby="trackingModalTitle">
+  <div class="modal modal-wide" id="trackingModal">
+    <button class="modal-close" id="trackingModalClose" aria-label="Close tracking"><i class="fa-solid fa-xmark"></i></button>
+    <div class="tracking-header">
+      <div>
+        <h3 id="trackingModalTitle"><i class="fa-solid fa-satellite-dish fa-beat"></i> Live Trip Tracking</h3>
+        <span class="tracking-sub" id="trackingRouteSubtitle">Simulated Driver Stream</span>
+      </div>
+      <span class="simulation-pill"><i class="fa-solid fa-flask"></i> SIMULATED DRIVER</span>
+    </div>
+
+    <!-- Driver Card -->
+    <div class="driver-card">
+      <div class="driver-avatar"><i class="fa-solid fa-user-tie"></i></div>
+      <div class="driver-info">
+        <div class="driver-name-row">
+          <strong id="driverName">Assigned Driver</strong>
+          <span class="driver-rating"><i class="fa-solid fa-star"></i> 4.9</span>
+        </div>
+        <div class="driver-meta">
+          <span id="driverVehicle"><i class="fa-solid fa-car-side"></i> DL-01-AB-1234</span>
+          <span id="driverPhone"><i class="fa-solid fa-phone"></i> +91 98XXX XXXXX</span>
+        </div>
+      </div>
+      <div class="driver-status-badge" id="driverLiveStatus">En Route</div>
+    </div>
+
+    <!-- Progress Telemetry -->
+    <div class="tracking-telemetry">
+      <div class="telemetry-bar-wrap">
+        <div class="telemetry-label-row">
+          <span>Trip Progress</span>
+          <strong id="telemetryPercent">0%</strong>
+        </div>
+        <div class="telemetry-progress-bg">
+          <div class="telemetry-progress-fill" id="telemetryProgressFill" style="width: 0%;"></div>
+        </div>
+      </div>
+      <div class="telemetry-stats">
+        <div class="tele-stat">
+          <span class="tele-label">Speed</span>
+          <strong id="telemetrySpeed">0 km/h</strong>
+        </div>
+        <div class="tele-stat">
+          <span class="tele-label">Status</span>
+          <strong id="telemetryStatusText">Connecting...</strong>
+        </div>
+        <div class="tele-stat">
+          <span class="tele-label">Updates</span>
+          <strong id="telemetryUpdateCount">0 / 30</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tracking Mini-Map Container -->
+    <div id="trackingMap" class="tracking-map"></div>
+
+    <div class="tracking-footer">
+      <small><i class="fa-solid fa-circle-info"></i> Real-time GPS stream via WebSocket (/api/ws/tracking). Driver movement is simulated.</small>
+      <button class="btn btn-outline" id="closeTrackingBtn">Close Tracking</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ ADMIN DASHBOARD MODAL (Phase 3) ============ -->
+<div class="modal-overlay" id="adminModalOverlay" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+  <div class="modal modal-xl" id="adminModal">
+    <button class="modal-close" id="adminModalClose" aria-label="Close admin dashboard"><i class="fa-solid fa-xmark"></i></button>
+    <div class="admin-header">
+      <div>
+        <h3 id="adminModalTitle"><i class="fa-solid fa-gauge-high"></i> Admin Operations Hub</h3>
+        <p class="admin-subtitle">Role-Based Control: Operators, Fares, Bookings & Audit Logs</p>
+      </div>
+      <div class="admin-header-actions">
+        <div class="admin-auth-pill" id="adminAuthBadge">
+          <i class="fa-solid fa-shield-halved"></i> Role: Admin
+        </div>
+        <button class="btn btn-outline btn-sm" id="adminQuickLoginBtn" title="Switch to demo admin user">
+          <i class="fa-solid fa-key"></i> Demo Admin
+        </button>
+      </div>
+    </div>
+
+    <!-- Admin Navigation Tabs -->
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="admin-tab active" data-tab="overview" role="tab"><i class="fa-solid fa-chart-pie"></i> Overview</button>
+      <button type="button" class="admin-tab" data-tab="analytics" role="tab"><i class="fa-solid fa-chart-line"></i> Deep Analytics</button>
+      <button type="button" class="admin-tab" data-tab="providers" role="tab"><i class="fa-solid fa-plug"></i> Provider Adapters</button>
+      <button type="button" class="admin-tab" data-tab="bookings" role="tab"><i class="fa-solid fa-ticket"></i> Bookings (<span id="adminBookingCount">0</span>)</button>
+      <button type="button" class="admin-tab" data-tab="operators" role="tab"><i class="fa-solid fa-building"></i> Operators</button>
+      <button type="button" class="admin-tab" data-tab="fares" role="tab"><i class="fa-solid fa-tags"></i> Fare Rules</button>
+      <button type="button" class="admin-tab" data-tab="notifications" role="tab"><i class="fa-solid fa-envelope-open-text"></i> Dev Notifications</button>
+    </div>
+
+    <!-- Tab 1: Overview Stats -->
+    <div class="admin-tab-content active" id="adminTabOverview">
+      <div class="admin-stats-grid" id="adminStatsGrid">
+        <div class="admin-stat-card">
+          <div class="stat-icon revenue"><i class="fa-solid fa-indian-rupee-sign"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Total Revenue</span>
+            <strong class="stat-val" id="statRevenue">₹0.00</strong>
+          </div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="stat-icon bookings"><i class="fa-solid fa-ticket"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Total Bookings</span>
+            <strong class="stat-val" id="statBookings">0</strong>
+          </div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="stat-icon confirmed"><i class="fa-solid fa-circle-check"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Confirmed / Paid</span>
+            <strong class="stat-val" id="statConfirmed">0</strong>
+          </div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="stat-icon pending"><i class="fa-solid fa-clock"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Pending Bookings</span>
+            <strong class="stat-val" id="statPending">0</strong>
+          </div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="stat-icon cancelled"><i class="fa-solid fa-ban"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Cancelled / Refunded</span>
+            <strong class="stat-val" id="statCancelled">0</strong>
+          </div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="stat-icon users"><i class="fa-solid fa-users"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Registered Users</span>
+            <strong class="stat-val" id="statUsers">0</strong>
+          </div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="stat-icon operators"><i class="fa-solid fa-van-shuttle"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Test Operators</span>
+            <strong class="stat-val" id="statOperators">0</strong>
+          </div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="stat-icon notifications"><i class="fa-solid fa-paper-plane"></i></div>
+          <div class="stat-content">
+            <span class="stat-label">Dispatched Alerts</span>
+            <strong class="stat-val" id="statNotifications">0</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: Bookings Management -->
+    <div class="admin-tab-content" id="adminTabBookings" hidden>
+      <div class="admin-actions-bar">
+        <div class="filter-group">
+          <label for="adminStatusFilter">Status Filter:</label>
+          <select id="adminStatusFilter">
+            <option value="">All Statuses</option>
+            <option value="confirmed">Confirmed</option>
+            <option value="pending">Pending</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="completed">Completed</option>
+          </select>
+        </div>
+        <button class="btn btn-outline btn-sm" id="adminRefreshBookingsBtn"><i class="fa-solid fa-rotate"></i> Refresh</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="adminBookingsTable">
+          <thead>
+            <tr>
+              <th>Ref</th>
+              <th>Customer</th>
+              <th>Route</th>
+              <th>Type</th>
+              <th>Fare</th>
+              <th>Status</th>
+              <th>Payment</th>
+              <th>Update Status</th>
+            </tr>
+          </thead>
+          <tbody id="adminBookingsTableBody">
+            <!-- Populated via JS -->
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 3: Operators Management -->
+    <div class="admin-tab-content" id="adminTabOperators" hidden>
+      <div class="admin-split-view">
+        <div class="admin-pane">
+          <h4><i class="fa-solid fa-plus-circle"></i> Add Test Operator</h4>
+          <form id="adminAddOperatorForm" class="admin-form">
+            <div class="form-group">
+              <label for="adminOpName">Operator Name</label>
+              <input type="text" id="adminOpName" placeholder="e.g. Royal Travels" required>
+            </div>
+            <div class="form-group">
+              <label for="adminOpType">Transport Type</label>
+              <select id="adminOpType">
+                <option value="bus">Bus</option>
+                <option value="cab">Cab</option>
+                <option value="train">Train</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="adminOpRating">Rating</label>
+              <input type="text" id="adminOpRating" placeholder="e.g. 4.8" value="4.7">
+            </div>
+            <button type="submit" class="btn btn-primary full-width" id="adminSaveOpBtn"><i class="fa-solid fa-plus"></i> Create Operator</button>
+          </form>
+        </div>
+        <div class="admin-pane">
+          <h4><i class="fa-solid fa-list"></i> Configured Test Operators</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="adminOperatorsTable">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Name</th>
+                  <th>Type</th>
+                  <th>Rating</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminOperatorsTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 4: Fare Rules -->
+    <div class="admin-tab-content" id="adminTabFares" hidden>
+      <div class="admin-split-view">
+        <div class="admin-pane">
+          <h4><i class="fa-solid fa-plus-circle"></i> Add Route Fare Rule</h4>
+          <form id="adminAddFareForm" class="admin-form">
+            <div class="form-group">
+              <label for="adminFareRoute">Route</label>
+              <select id="adminFareRoute" required></select>
+            </div>
+            <div class="form-group">
+              <label for="adminFareType">Transport Type</label>
+              <select id="adminFareType">
+                <option value="bus">Bus</option>
+                <option value="cab">Cab</option>
+                <option value="train">Train</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="adminFareClass">Vehicle Class</label>
+              <input type="text" id="adminFareClass" placeholder="e.g. Sleeper or SUV" required>
+            </div>
+            <div class="form-group">
+              <label for="adminFareRate">Rate per KM (₹)</label>
+              <input type="number" step="0.1" id="adminFareRate" placeholder="e.g. 3.5" required>
+            </div>
+            <div class="form-group">
+              <label for="adminFareBase">Base Fare (₹)</label>
+              <input type="number" step="1" id="adminFareBase" placeholder="e.g. 50" value="0">
+            </div>
+            <button type="submit" class="btn btn-primary full-width"><i class="fa-solid fa-plus"></i> Save Fare Rule</button>
+          </form>
+        </div>
+        <div class="admin-pane">
+          <h4><i class="fa-solid fa-list"></i> Active Fare Rules</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="adminFaresTable">
+              <thead>
+                <tr>
+                  <th>Route ID</th>
+                  <th>Type</th>
+                  <th>Class</th>
+                  <th>Rate/km</th>
+                  <th>Base Fare</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminFaresTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 5: Dev Notifications Log -->
+    <div class="admin-tab-content" id="adminTabNotifications" hidden>
+      <div class="admin-actions-bar">
+        <span class="dev-badge"><i class="fa-solid fa-terminal"></i> Development Mode: Outbox Audit Log</span>
+        <button class="btn btn-outline btn-sm" id="adminRefreshNotifsBtn"><i class="fa-solid fa-rotate"></i> Refresh Log</button>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="adminNotifsTable">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Recipient</th>
+              <th>Type</th>
+              <th>Subject</th>
+              <th>Status</th>
+              <th>Channel</th>
+              <th>Sent At</th>
+            </tr>
+          </thead>
+          <tbody id="adminNotifsTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Tab 6: Deep Analytics (Phase 4) -->
+    <div class="admin-tab-content" id="adminTabAnalytics" hidden>
+      <div class="analytics-metrics-row">
+        <div class="analytics-card">
+          <span class="metric-title"><i class="fa-solid fa-money-bill-transfer"></i> Net Revenue</span>
+          <h3 id="anlNetRevenue">₹0.00</h3>
+          <span class="subtext" id="anlGrossRefund">Gross: ₹0.00 • Refunded: ₹0.00</span>
+        </div>
+        <div class="analytics-card">
+          <span class="metric-title"><i class="fa-solid fa-percent"></i> Conversion Rate</span>
+          <h3 id="anlConversionRate">0.0%</h3>
+          <span class="subtext">Completed / Total Volume</span>
+        </div>
+        <div class="analytics-card">
+          <span class="metric-title"><i class="fa-solid fa-triangle-exclamation"></i> Cancellation Rate</span>
+          <h3 id="anlCancellationRate">0.0%</h3>
+          <span class="subtext">Auto-Refunded on cancel</span>
+        </div>
+        <div class="analytics-card">
+          <span class="metric-title"><i class="fa-solid fa-receipt"></i> Avg Order Value (AOV)</span>
+          <h3 id="anlAOV">₹0.00</h3>
+          <span class="subtext">Per confirmed booking</span>
+        </div>
+      </div>
+
+      <div class="admin-split-view">
+        <div class="admin-pane">
+          <h4><i class="fa-solid fa-fire"></i> Route Popularity & Revenue</h4>
+          <div class="admin-table-wrap">
+            <table class="admin-table" id="anlRoutesTable">
+              <thead>
+                <tr>
+                  <th>Route Corridor</th>
+                  <th>Bookings</th>
+                  <th>Passengers</th>
+                  <th>Revenue</th>
+                </tr>
+              </thead>
+              <tbody id="anlRoutesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="admin-pane">
+          <h4><i class="fa-solid fa-chart-pie"></i> Transport Mode Distribution</h4>
+          <div id="anlModeDistribution" class="mode-distribution-list"></div>
+
+          <h4 style="margin-top: 24px;"><i class="fa-solid fa-circle-exclamation"></i> Top Cancellation Reasons</h4>
+          <div id="anlCancellationReasons" class="reasons-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 7: Provider Integrations & Adapters (Phase 4) -->
+    <div class="admin-tab-content" id="adminTabProviders" hidden>
+      <div class="admin-actions-bar">
+        <span class="provider-info-badge"><i class="fa-solid fa-shield-halved"></i> Clean Provider Adapter Layer (Live vs Sandbox)</span>
+        <button class="btn btn-outline btn-sm" id="adminRefreshProvidersBtn"><i class="fa-solid fa-rotate"></i> Check Health</button>
+      </div>
+      <div class="providers-grid" id="adminProvidersGrid"></div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!-- Leaflet JS -->
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="config.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
